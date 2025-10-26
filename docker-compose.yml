@@ -1,0 +1,41 @@
+# docker-compose.yml
+
+version: '3.8'
+
+services:
+  # The Web Service (Django App)
+  web:
+    build: .  # Build the image using the Dockerfile in the current directory
+    container_name: dogapi_web
+    command: /usr/src/app/wait-for-db.sh python manage.py runserver 0.0.0.0:8000
+    volumes:
+      # Use a bind mount (docker volume) to map local code to container
+      - .:/usr/src/app/  # Map local project directory to WORKDIR in container
+    ports:
+      - "8000:8000"  # Map host port 8000 to container port 8000
+    depends_on:
+      - db
+    # Set environment variables for the Django settings.py file
+    environment:
+      - POSTGRES_DB=dogdb
+      - POSTGRES_USER=doguser
+      - POSTGRES_PASSWORD=dogpassword
+      - POSTGRES_HOST=db  # This must match the service name of the db container
+      - POSTGRES_PORT=5432
+
+  # The Database Service (PostgreSQL)
+  db:
+    image: postgres:14-alpine # Use an official PostgreSQL image
+    container_name: dogapi_db
+    environment:
+      # These variables are required by the postgres image to initialize the DB
+      - POSTGRES_DB=dogdb
+      - POSTGRES_USER=doguser
+      - POSTGRES_PASSWORD=dogpassword
+    volumes:
+      # Use a named volume for persistent data storage
+      - postgres_data:/var/lib/postgresql/data/
+
+# Define the named volume for persistence
+volumes:
+  postgres_data:
